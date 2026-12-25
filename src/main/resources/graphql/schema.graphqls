@@ -1,0 +1,82 @@
+enum TypeCompte {
+    COURANT
+    EPARGNE
+}
+
+enum TypeTransaction {
+    DEPOT
+    RETRAIT
+}
+
+enum Devise {
+    MAD
+    EUR
+    USD
+}
+
+type Query {
+    allComptes: [Compte!]!
+    compteById(id: ID!): Compte
+    comptesParAgence(agence: String!): [Compte!]!
+    totalSolde(devise: Devise = MAD): SoldeStats!
+    compteTransactions(id: ID!): [Transaction!]
+    transactionStats(devise: Devise = MAD): TransactionStats!
+}
+
+type Mutation {
+    saveCompte(compte: CompteRequest!): Compte
+    addTransaction(transaction: TransactionRequest!): Transaction
+}
+
+type Compte {
+    id: ID!
+    solde: Float!
+    dateCreation: String!
+    type: TypeCompte!
+    titulaire: String!
+    agence: String!
+    devise: Devise!
+    actif: Boolean!
+    transactions: [Transaction!]!
+}
+
+type Transaction {
+    id: ID!
+    montant: Float!
+    date: String!
+    type: TypeTransaction!
+    libelle: String!
+    compte: Compte!
+}
+
+input CompteRequest {
+    solde: Float!
+    dateCreation: String!
+    type: TypeCompte!
+    titulaire: String!
+    agence: String!
+    devise: Devise! = MAD
+    actif: Boolean! = true
+}
+
+input TransactionRequest {
+    compteId: ID!
+    montant: Float!
+    date: String!
+    type: TypeTransaction!
+    libelle: String! = "Opération au guichet"
+}
+
+type SoldeStats {
+    devise: Devise!
+    count: Int!
+    sum: Float!
+    average: Float!
+}
+
+type TransactionStats {
+    devise: Devise!
+    count: Int!
+    sumDepots: Float!
+    sumRetraits: Float!
+}

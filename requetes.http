@@ -1,0 +1,79 @@
+@graphql = http://127.0.0.1:8085/graphql
+
+### Comptes, historique et statistiques
+POST {{graphql}}
+Content-Type: application/json
+
+{
+  "query": "{ allComptes { id titulaire agence devise actif solde transactions { montant type libelle } } totalSolde(devise: MAD) { count sum average } transactionStats(devise: MAD) { sumDepots sumRetraits } }"
+}
+
+### Recherche avec variables
+POST {{graphql}}
+Content-Type: application/json
+
+{
+  "query": "query($agence: String!) { comptesParAgence(agence: $agence) { id titulaire solde devise } }",
+  "variables": {"agence": "Casablanca Centre"}
+}
+
+### Créer et mémoriser un compte de démonstration
+POST {{graphql}}
+Content-Type: application/json
+
+{
+  "query": "mutation($compte: CompteRequest!) { saveCompte(compte: $compte) { id titulaire solde devise actif } }",
+  "variables": {
+    "compte": {
+      "solde": 500.00,
+      "dateCreation": "2025-04-15",
+      "type": "COURANT",
+      "titulaire": "Meryem Exemple",
+      "agence": "Marrakech Guéliz",
+      "devise": "MAD",
+      "actif": true
+    }
+  }
+}
+
+> {%
+    client.test("Compte créé", function () {
+        client.assert(response.status === 200 && !response.body.errors);
+    });
+    client.global.set("compteTp15", response.body.data.saveCompte.id);
+%}
+
+### Effectuer un retrait de 125 MAD sur le compte créé
+POST {{graphql}}
+Content-Type: application/json
+
+{
+  "query": "mutation($transaction: TransactionRequest!) { addTransaction(transaction: $transaction) { id montant type libelle compte { id solde } } }",
+  "variables": {
+    "transaction": {
+      "compteId": "{{compteTp15}}",
+      "montant": 125.0,
+      "date": "2025-05-01",
+      "type": "RETRAIT",
+      "libelle": "Retrait au guichet"
+    }
+  }
+}
+
+### Vérifier que le retrait au-delà du solde est refusé
+POST {{graphql}}
+Content-Type: application/json
+
+{
+  "query": "mutation($id: ID!) { addTransaction(transaction: {compteId:$id, montant:9999, date:\"2025-05-01\", type:RETRAIT}) { id } }",
+  "variables": {"id": "{{compteTp15}}"}
+}
+
+### Contrôler le solde et l'historique
+POST {{graphql}}
+Content-Type: application/json
+
+{
+  "query": "query($id: ID!) { compteById(id:$id) { solde devise } compteTransactions(id:$id) { id montant date type libelle } }",
+  "variables": {"id": "{{compteTp15}}"}
+}
